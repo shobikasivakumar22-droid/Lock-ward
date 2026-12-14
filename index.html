@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="LOCKED WARD is a 2D top-down browser horror escape, puzzle, and survival game built with HTML5 Canvas, CSS3, and Vanilla JavaScript." />
+  <meta name="theme-color" content="#060e24" />
+  <title>LOCKED WARD — Horror Hospital Escape</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/locked-ward-emblem.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/menu.css" />
+  <link rel="stylesheet" href="css/hud.css" />
+  <link rel="stylesheet" href="css/puzzles.css" />
+  <link rel="stylesheet" href="css/screens.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <div id="gameViewport" class="game-viewport" aria-label="Locked Ward Game Screen">
+      <!-- Primary 1280x720 Game Canvas -->
+      <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+      <!-- Subtle CRT / Atmospheric Scanline Frame & Danger Tension Overlay -->
+      <div id="tensionOverlay" class="viewport-tension-overlay" aria-hidden="true"></div>
+      <div class="viewport-vignette" aria-hidden="true"></div>
+
+      <!-- IN-GAME HUD -->
+      <div id="hudOverlay" class="hud hidden">
+        <!-- Top-Left: Level & Objective -->
+        <div class="hud-panel hud-top-left">
+          <div class="hud-level-row">
+            <span id="hudLevelBadge" class="hud-badge">LEVEL 1</span>
+            <span id="hudLevelName" class="hud-level-name">EMERGENCY WING</span>
+          </div>
+          <div class="hud-objective-label">OBJECTIVE</div>
+          <div id="hudObjective" class="hud-objective-text" aria-live="polite">Find the emergency fuse.</div>
+          <div id="hudClues" class="hud-clues hidden"></div>
+        </div>
+
+        <!-- Top-Center: Hospital Power System -->
+        <div class="hud-panel hud-top-center">
+          <div class="hud-power-header">
+            <span class="hud-power-label">&#9889; POWER</span>
+            <span id="hudPowerPercent" class="hud-power-value">0%</span>
+          </div>
+          <div class="hud-bar-track hud-power-track">
+            <div id="hudPowerFill" class="hud-bar-fill hud-power-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Top-Right: Timer, Flashlight Battery, Quick Controls -->
+        <div class="hud-panel hud-top-right">
+          <div class="hud-timer-block">
+            <span id="hudTimerLabel" class="hud-micro-label">TIME</span>
+            <span id="hudTimer" class="hud-timer-value">00:00</span>
+          </div>
+          <div class="hud-battery-block" title="Flashlight Energy (F to Toggle)">
+            <span class="hud-micro-label">LIGHT</span>
+            <div class="hud-battery-row">
+              <div class="hud-bar-track hud-battery-track">
+                <div id="hudBatteryFill" class="hud-bar-fill hud-battery-fill" style="width: 100%;"></div>
+              </div>
+              <span id="hudBatteryText" class="hud-battery-text">100%</span>
+            </div>
+          </div>
+          <div class="hud-quick-actions">
+            <button id="btnHudPause" class="hud-icon-btn" type="button" title="Pause (ESC)">&#10074;&#10074;</button>
+          </div>
+        </div>
+
+        <!-- Bottom-Left: Health & Controls Strip -->
+        <div class="hud-panel hud-bottom-left">
+          <div class="hud-health-header">
+            <span class="hud-health-label">&#10084;&#65039; HEALTH:</span>
+            <span id="hudHealthValue" class="hud-health-value">100</span>
+          </div>
+          <div class="hud-bar-track hud-health-track">
+            <div id="hudHealthFill" class="hud-bar-fill hud-health-fill" style="width: 100%;"></div>
+          </div>
+          <div class="hud-controls-mini">
+            <span><kbd>WASD</kbd> Move</span>
+            <span><kbd>E</kbd> Interact</span>
+            <span><kbd>F</kbd> Light</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>ESC</kbd> Pause</span>
+          </div>
+        </div>
+
+        <!-- Bottom-Right: Inventory -->
+        <div class="hud-panel hud-bottom-right">
+          <div class="hud-inventory-title">INVENTORY</div>
+          <div id="hudInventory" class="hud-inventory-grid">
+            <div class="inv-empty">No items carried</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Toast Notifications -->
+      <div id="toastContainer" class="toast-container" aria-live="assertive"></div>
+
+      <!-- Interactive Puzzle Modal -->
+      <div id="puzzleModal" class="screen-overlay modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="puzzleTitle">
+        <div class="panel-card puzzle-card">
+          <div class="puzzle-header">
+            <div>
+              <div class="eyebrow">ELECTRICAL TERMINAL</div>
+              <h2 id="puzzleTitle" class="panel-title">POWER ROUTING</h2>
+            </div>
+            <button id="puzzleCloseBtn" class="btn btn-ghost btn-sm" type="button">[ESC] CLOSE</button>
+          </div>
+          <p id="puzzleInstructions" class="puzzle-instructions">Restore circuit connectivity.</p>
+          <div id="puzzleBody" class="puzzle-body"></div>
+          <div id="puzzleFeedback" class="puzzle-feedback" aria-live="polite"></div>
+          <div class="puzzle-footer">
+            <button id="puzzleResetBtn" class="btn btn-secondary btn-sm" type="button">RESET</button>
+            <button id="puzzleSubmitBtn" class="btn btn-primary btn-sm" type="button">ENGAGE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAIN MENU SCREEN -->
+      <section id="menuScreen" class="screen-overlay menu-screen" aria-label="Main Menu">
+        <img id="menuBackdropArt" src="assets/images/quarantine-icu.jpg" alt="" class="menu-backdrop-art" aria-hidden="true" />
+        <div class="menu-layout">
+          <div class="menu-content">
+            <div class="menu-header">
+              <div class="menu-brand-row">
+                <img src="assets/images/locked-ward-emblem.svg" alt="Locked Ward Crest" class="menu-emblem" />
+                <span class="menu-edition-pill">SURVIVAL HORROR // HARD</span>
+              </div>
+              <div class="eyebrow status-pulse">BLACKOUT PROTOCOL // SECTOR G0240</div>
+              <h1 class="game-title" data-text="LOCKED WARD">LOCKED WARD</h1>
+              <p class="menu-tagline">The hospital lost power. The corridors are sealed. Explore dark wards, restore breaker power, and survive the blackout.</p>
+            </div>
+
+            <div class="menu-actions">
+              <button id="btnPlayGame" class="btn btn-primary btn-lg btn-featured" type="button">PLAY GAME</button>
+              <button id="btnLevelSelect" class="btn btn-secondary" type="button">LEVEL SELECT</button>
+              <button id="btnHowToPlay" class="btn btn-secondary" type="button">HOW TO PLAY</button>
+              <button id="btnSettings" class="btn btn-secondary" type="button">SETTINGS</button>
+              <button id="btnMenuSoundToggle" class="btn btn-ghost" type="button" aria-pressed="true">SOUND: ON</button>
+            </div>
+
+            <div id="menuProgressSummary" class="menu-footer-note">
+              FACILITY STATUS: OFFLINE &bull; 5 WARDS QUARANTINED
+            </div>
+          </div>
+
+          <aside id="menuVisualShowcase" class="menu-showcase" aria-label="Hospital Ward Visual Feed">
+            <div class="feed-topbar">
+              <div class="feed-title-group">
+                <span class="feed-rec-dot" aria-hidden="true"></span>
+                <span class="feed-heading">SURVEILLANCE FEED // G0240</span>
+              </div>
+              <span id="menuShowcaseBadge" class="feed-status-badge">SIGNAL CRITICAL</span>
+            </div>
+
+            <div class="feed-stage">
+              <img id="menuShowcaseImg" src="assets/images/quarantine-icu.jpg" alt="Abandoned hospital ICU ward preview" class="feed-hero-img" />
+              <div class="feed-scan-line" aria-hidden="true"></div>
+              <div class="feed-corners" aria-hidden="true"></div>
+              <div class="feed-caption-bar">
+                <div id="menuShowcaseTag" class="feed-cam-tag">CAM 04 // ICU QUARANTINE</div>
+                <div id="menuShowcaseCaption" class="feed-cam-desc">Abandoned medical bay sealed in darkness. Follow conduit lines and restore power to escape.</div>
+              </div>
+            </div>
+
+            <div id="menuFeedThumbs" class="feed-thumbs" role="group" aria-label="Ward Scene Previews">
+              <button class="feed-thumb active" type="button" data-scene="0" aria-pressed="true">
+                <img src="assets/images/quarantine-icu.jpg" alt="Quarantined ICU Ward" />
+                <span class="feed-thumb-label">ICU WARD</span>
+              </button>
+              <button class="feed-thumb" type="button" data-scene="1" aria-pressed="false">
+                <img src="assets/images/power-terminal.jpg" alt="Basement Power Core" />
+                <span class="feed-thumb-label">POWER CORE</span>
+              </button>
+              <button class="feed-thumb" type="button" data-scene="2" aria-pressed="false">
+                <img src="assets/images/ward-corridor.svg" alt="Emergency Wing Corridor" />
+                <span class="feed-thumb-label">CORRIDOR</span>
+              </button>
+            </div>
+
+            <div class="feed-highlights">
+              <div class="feed-pill"><strong>5 WARDS</strong><span>Locked Sectors</span></div>
+              <div class="feed-pill"><strong>GRID PUZZLES</strong><span>Fuses &amp; Breakers</span></div>
+              <div class="feed-pill"><strong>SURVIVE</strong><span>Hazards &amp; Patrols</span></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- OPENING STORY INTRODUCTION SCREEN -->
+      <section id="introScreen" class="screen-overlay intro-screen hidden" aria-label="Opening Story">
+        <div class="intro-box">
+          <div class="eyebrow">BLACKOUT LOG // 03:14 AM</div>
+          <div id="introLines" class="intro-lines">
+            <p class="intro-line" data-delay="0">THE POWER IS GONE.</p>
+            <p class="intro-line" data-delay="1">The hospital has been abandoned.</p>
+            <p class="intro-line" data-delay="2">Something went wrong here.</p>
+            <p class="intro-line accent-cyan" data-delay="3">Restore the power.</p>
+            <p class="intro-line accent-red" data-delay="4">Find your way out.</p>
+          </div>
+          <div class="intro-actions">
+            <button id="btnIntroStart" class="btn btn-primary btn-lg" type="button">PRESS START</button>
+            <button id="btnIntroSkip" class="btn btn-ghost" type="button">SKIP INTRO</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL SELECT SCREEN -->
+      <section id="levelSelectScreen" class="screen-overlay hidden" aria-label="Level Select">
+        <div class="panel-card wide-card">
+          <div class="card-header-row">
+            <div>
+              <div class="eyebrow">HOSPITAL FLOOR DIRECTORY</div>
+              <h2 class="panel-title">SELECT WARD</h2>
+            </div>
+            <button id="btnLevelSelectBack" class="btn btn-ghost" type="button">BACK</button>
+          </div>
+          <div id="levelSelectGrid" class="level-grid"></div>
+        </div>
+      </section>
+
+      <!-- HOW TO PLAY SCREEN -->
+      <section id="howToPlayScreen" class="screen-overlay hidden" aria-label="How To Play">
+        <div class="panel-card wide-card">
+          <div class="card-header-row">
+            <div>
+              <div class="eyebrow">SURVIVOR BRIEFING</div>
+              <h2 class="panel-title">HOW TO PLAY</h2>
+            </div>
+            <button id="btnHowToBack" class="btn btn-ghost" type="button">BACK</button>
+          </div>
+          <div class="howto-grid">
+            <div class="howto-box">
+              <h3>CONTROLS</h3>
+              <ul class="howto-list">
+                <li><kbd>W A S D</kbd> or <kbd>Arrow Keys</kbd> &mdash; Move</li>
+                <li><kbd>Mouse</kbd> &mdash; Aim Flashlight Beam</li>
+                <li><kbd>E</kbd> &mdash; Interact / Unlock Doors / Use Terminals</li>
+                <li><kbd>F</kbd> &mdash; Toggle Flashlight Beam</li>
+                <li><kbd>SPACE</kbd> / <kbd>ENTER</kbd> &mdash; Lock Phase in Generator Sync</li>
+                <li><kbd>R</kbd> &mdash; Restart Current Ward</li>
+                <li><kbd>ESC</kbd> &mdash; Pause / Close Terminal</li>
+              </ul>
+            </div>
+            <div class="howto-box">
+              <h3>LOCKED WARD MECHANIC</h3>
+              <p>Exit doors remain sealed until hospital power reaches the required level. Explore dark rooms, collect fuses, keycards, components, and clues, then energize electrical panels and generators.</p>
+            </div>
+            <div class="howto-box">
+              <h3>DOORS &amp; PUZZLES</h3>
+              <p>Doors display their requirement: <strong>REQUIRES FUSE</strong>, <strong>REQUIRES POWER</strong>, <strong>REQUIRES KEYCARD</strong>, or <strong>TIMED</strong>. Follow glowing floor conduits to see which terminals feed which locks.</p>
+            </div>
+            <div class="howto-box">
+              <h3>SURVIVAL &amp; HAZARDS</h3>
+              <p>Watch for flickering electrical arcs, sweeping security lasers, patrol energy fields, and ceiling debris warnings. Collect batteries to recharge your flashlight in deep dark zones.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS SCREEN -->
+      <section id="settingsScreen" class="screen-overlay hidden" aria-label="Settings">
+        <div class="panel-card medium-card">
+          <div class="card-header-row">
+            <div>
+              <div class="eyebrow">SYSTEM CONFIGURATION</div>
+              <h2 class="panel-title">SETTINGS</h2>
+            </div>
+            <button id="btnSettingsBack" class="btn btn-ghost" type="button">BACK</button>
+          </div>
+          <div class="settings-list">
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Sound Effects</div>
+                <div class="setting-desc">Doors, alarms, sparks, and interaction cues</div>
+              </div>
+              <button id="toggleSound" class="toggle-btn" type="button" data-setting="soundEnabled" aria-pressed="true">ON</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Ambient Audio</div>
+                <div class="setting-desc">Dark hospital hum and atmospheric soundscape</div>
+              </div>
+              <button id="toggleMusic" class="toggle-btn" type="button" data-setting="musicEnabled" aria-pressed="true">ON</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Horror Effects</div>
+                <div class="setting-desc">Fog wisps, dust particles, and dynamic light bloom</div>
+              </div>
+              <button id="toggleEffects" class="toggle-btn" type="button" data-setting="effectsEnabled" aria-pressed="true">ON</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Screen Shake</div>
+                <div class="setting-desc">Camera jolt on power surges and hazard impacts</div>
+              </div>
+              <button id="toggleShake" class="toggle-btn" type="button" data-setting="screenShakeEnabled" aria-pressed="true">ON</button>
+            </div>
+          </div>
+          <div class="settings-danger-zone">
+            <button id="btnResetProgress" class="btn btn-danger btn-sm" type="button">RESET SAVED PROGRESS</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="pauseScreen" class="screen-overlay hidden" aria-label="Paused">
+        <div class="panel-card compact-card">
+          <div class="eyebrow">SIMULATION SUSPENDED</div>
+          <h2 class="panel-title">PAUSED</h2>
+          <div id="pauseSubtitle" class="pause-subtitle">LEVEL 1 &mdash; EMERGENCY WING</div>
+          <div class="vertical-actions">
+            <button id="btnPauseResume" class="btn btn-primary" type="button">RESUME</button>
+            <button id="btnPauseRestart" class="btn btn-secondary" type="button">RESTART LEVEL</button>
+            <button id="btnPauseSettings" class="btn btn-secondary" type="button">SETTINGS</button>
+            <button id="btnPauseMenu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL COMPLETE SCREEN -->
+      <section id="levelCompleteScreen" class="screen-overlay hidden" aria-label="Level Complete">
+        <div class="panel-card medium-card complete-card">
+          <div class="eyebrow accent-cyan">GRID STABILIZED</div>
+          <h2 class="panel-title">LEVEL COMPLETE</h2>
+          <div id="completeLevelTitle" class="complete-subtitle">LEVEL 1 &mdash; EMERGENCY WING</div>
+
+          <div class="score-breakdown" id="scoreBreakdown"></div>
+
+          <div class="complete-stats complete-stats-wide">
+            <div class="stat-pill"><span>TIME</span><strong id="completeTime">00:00</strong></div>
+            <div class="stat-pill"><span>PAR TIME</span><strong id="completeParTime">02:00</strong></div>
+            <div class="stat-pill"><span>POWER</span><strong id="completePower">100%</strong></div>
+            <div class="stat-pill"><span>HEALTH</span><strong id="completeHealth">100</strong></div>
+            <div class="stat-pill"><span>DAMAGE</span><strong id="completeDamage">0</strong></div>
+          </div>
+
+          <div class="horizontal-actions">
+            <button id="btnCompleteNext" class="btn btn-primary" type="button">NEXT LEVEL</button>
+            <button id="btnCompleteReplay" class="btn btn-secondary" type="button">REPLAY</button>
+            <button id="btnCompleteMenu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER SCREEN -->
+      <section id="gameOverScreen" class="screen-overlay hidden" aria-label="Game Over">
+        <div class="panel-card compact-card gameover-card">
+          <div class="eyebrow accent-red">SIGNAL LOST</div>
+          <h2 class="panel-title danger-title">GAME OVER</h2>
+          <div class="gameover-subtitle">YOU DIDN'T ESCAPE</div>
+          <p id="gameOverReason" class="gameover-reason">Emergency vitals failed inside the ward.</p>
+          <div class="vertical-actions">
+            <button id="btnGameOverRetry" class="btn btn-danger" type="button">RETRY LEVEL</button>
+            <button id="btnGameOverMenu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINAL VICTORY SCREEN -->
+      <section id="victoryScreen" class="screen-overlay victory-screen hidden" aria-label="Final Victory">
+        <div class="panel-card medium-card victory-card">
+          <div id="victoryCinematic" class="victory-cinematic">
+            <div class="victory-seq-line" data-step="0">POWER RESTORED</div>
+            <div class="victory-seq-line" data-step="1">MAIN EXIT UNLOCKED</div>
+          </div>
+          <div class="victory-main">
+            <div class="eyebrow accent-cyan">FINAL ESCAPE COMPLETE</div>
+            <h2 class="victory-headline">YOU ESCAPED</h2>
+            <div class="victory-sub">LOCKED WARD &bull; <span class="survivor-badge">SURVIVOR</span></div>
+            <p class="victory-desc">You restored the hospital's main power core and made it out alive before total system collapse.</p>
+            <div class="complete-stats victory-stats">
+              <div class="stat-pill"><span>TOTAL SCORE</span><strong id="victoryScore">0</strong></div>
+              <div class="stat-pill"><span>LEVELS COMPLETED</span><strong id="victoryLevels">5 / 5</strong></div>
+              <div class="stat-pill"><span>BEST TIME</span><strong id="victoryBestTime">00:00</strong></div>
+            </div>
+            <div class="horizontal-actions">
+              <button id="btnVictoryPlayAgain" class="btn btn-primary" type="button">PLAY AGAIN</button>
+              <button id="btnVictoryLevelSelect" class="btn btn-secondary" type="button">LEVEL SELECT</button>
+              <button id="btnVictoryMenu" class="btn btn-ghost" type="button">MAIN MENU</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Atmospheric Horror Intro / Game Start Overlay -->
+      <div id="horrorLaunchOverlay" class="launch-overlay" role="dialog" aria-label="Locked Ward Intro">
+        <img src="assets/images/power-terminal.jpg" alt="" class="launch-bg-art" aria-hidden="true" />
+        <div class="launch-fog fog-a" aria-hidden="true"></div>
+        <div class="launch-fog fog-b" aria-hidden="true"></div>
+        <div class="launch-flicker-beam" aria-hidden="true"></div>
+        <div class="launch-particles" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="launch-inner">
+          <div class="launch-emblem-box">
+            <div class="emblem-ring ring-cyan"></div>
+            <div class="emblem-ring ring-violet"></div>
+            <img src="assets/images/locked-ward-emblem.svg" alt="" class="launch-emblem" />
+          </div>
+          <div class="launch-code">SECTOR G0240 // EMERGENCY POWER FAILURE</div>
+          <h2 class="launch-title">LOCKED WARD</h2>
+          <p class="launch-quote">&ldquo;Restore the power. Find the way out. Survive the ward.&rdquo;</p>
+          <div class="launch-bar-track"><div class="launch-bar-fill"></div></div>
+          <button id="btnLaunchEnter" class="launch-skip" type="button">CLICK OR PRESS ANY KEY TO ENTER</button>
+        </div>
+      </div>
+
+      <noscript>
+        <div class="noscript-banner" role="alert">
+          <h2>JAVASCRIPT REQUIRED</h2>
+          <p>Locked Ward runs 100% locally in your browser using HTML5 Canvas and JavaScript. Enable JavaScript and reload this page to play.</p>
+        </div>
+      </noscript>
+    </div>
+  </main>
+
+  <script defer src="js/constants.js"></script>
+  <script defer src="js/utils.js"></script>
+  <script defer src="js/save-system.js"></script>
+  <script defer src="js/audio-system.js"></script>
+  <script defer src="js/input-handler.js"></script>
+  <script defer src="js/collision-system.js"></script>
+  <script defer src="js/systems.js"></script>
+  <script defer src="js/entities/door.js"></script>
+  <script defer src="js/entities/interactables.js"></script>
+  <script defer src="js/entities/hazard.js"></script>
+  <script defer src="js/player.js"></script>
+  <script defer src="js/puzzle-manager.js"></script>
+  <script defer src="js/particle-system.js"></script>
+  <script defer src="js/levels/level1.js"></script>
+  <script defer src="js/levels/level2.js"></script>
+  <script defer src="js/levels/level3.js"></script>
+  <script defer src="js/levels/level4.js"></script>
+  <script defer src="js/levels/level5.js"></script>
+  <script defer src="js/level.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/hud.js"></script>
+  <script defer src="script.js"></script>
+</body>
+</html>

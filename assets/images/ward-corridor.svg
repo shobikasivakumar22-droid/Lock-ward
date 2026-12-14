@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050b1f"/>
+      <stop offset="50%" stop-color="#140a2e"/>
+      <stop offset="100%" stop-color="#061026"/>
+    </linearGradient>
+    <radialGradient id="redBeacon" cx="50%" cy="38%" r="36%">
+      <stop offset="0%" stop-color="#ff3e5e" stop-opacity="0.72"/>
+      <stop offset="45%" stop-color="#ff3e5e" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ff3e5e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyanLamp" cx="50%" cy="16%" r="48%">
+      <stop offset="0%" stop-color="#3ef3ff" stop-opacity="0.48"/>
+      <stop offset="45%" stop-color="#5d7cff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#140a2e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="floorShine" x1="50%" y1="54%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#09132b" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#141840" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#070d20" stop-opacity="1"/>
+    </linearGradient>
+    <radialGradient id="mist" cx="50%" cy="76%" r="55%">
+      <stop offset="0%" stop-color="#7c5cff" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#3ef3ff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#060c20" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg)"/>
+
+  <!-- Ceiling & side walls perspective -->
+  <polygon points="0,0 1280,0 820,235 460,235" fill="#091229" stroke="#284274" stroke-width="2"/>
+  <polygon points="0,0 460,235 460,465 0,720" fill="#0b1533" stroke="#314e88" stroke-width="2"/>
+  <polygon points="1280,0 820,235 820,465 1280,720" fill="#131036" stroke="#473b88" stroke-width="2"/>
+  <polygon points="0,720 460,465 820,465 1280,720" fill="url(#floorShine)"/>
+
+  <!-- Hallway rib frames -->
+  <g fill="none" stroke-width="3">
+    <rect x="170" y="90" width="940" height="540" stroke="rgba(62, 168, 255, 0.25)"/>
+    <rect x="300" y="155" width="680" height="410" stroke="rgba(148, 102, 255, 0.26)"/>
+    <rect x="395" y="205" width="490" height="310" stroke="rgba(62, 243, 255, 0.28)"/>
+  </g>
+
+  <!-- Overhead flickering light cone -->
+  <rect width="1280" height="720" fill="url(#cyanLamp)"/>
+  <polygon points="555,72 725,72 710,92 570,92" fill="#b8fbff" filter="url(#glow)"/>
+  <polygon points="575,155 705,155 695,168 585,168" fill="#6be8ff" opacity="0.7" filter="url(#glow)"/>
+
+  <!-- Side doors & hospital monitors silhouettes -->
+  <g stroke="#39669e" stroke-width="2">
+    <polygon points="110,185 240,220 240,515 110,585" fill="#111d3d"/>
+    <polygon points="135,235 215,255 215,350 135,345" fill="#071326" stroke="#3ef3ff" stroke-opacity="0.5"/>
+    <polygon points="1170,185 1040,220 1040,515 1170,585" fill="#1a163d"/>
+    <polygon points="1145,235 1065,255 1065,350 1145,345" fill="#130c24" stroke="#b07aff" stroke-opacity="0.55"/>
+  </g>
+
+  <!-- Glowing hospital floor grid lines -->
+  <g stroke="rgba(78, 152, 240, 0.28)" stroke-width="1.5">
+    <line x1="640" y1="465" x2="640" y2="720"/>
+    <line x1="550" y1="465" x2="360" y2="720"/>
+    <line x1="730" y1="465" x2="920" y2="720"/>
+    <line x1="360" y1="520" x2="920" y2="520"/>
+    <line x1="230" y1="590" x2="1050" y2="590"/>
+    <line x1="90" y1="665" x2="1190" y2="665"/>
+  </g>
+
+  <!-- Energized cyan & violet conduit cables on floor -->
+  <path d="M190,720 L485,525 L485,465" fill="none" stroke="#3ef3ff" stroke-width="4" filter="url(#glow)"/>
+  <path d="M1090,720 L795,525 L795,465" fill="none" stroke="#b07aff" stroke-width="4" filter="url(#glow)"/>
+
+  <!-- Sealed bulkhead quarantine door at far end -->
+  <rect x="460" y="235" width="360" height="230" fill="#101830" stroke="#4f84c4" stroke-width="3"/>
+  <rect x="528" y="268" width="224" height="197" fill="#1a1b38" stroke="#ff3e5e" stroke-width="2.5"/>
+  <line x1="640" y1="268" x2="640" y2="465" stroke="#080d1e" stroke-width="6"/>
+  <rect x="562" y="302" width="54" height="68" fill="#180d22" stroke="#ff5e7d" stroke-width="1.5"/>
+  <rect x="664" y="302" width="54" height="68" fill="#180d22" stroke="#ff5e7d" stroke-width="1.5"/>
+
+  <!-- Emergency warning beacon above sealed door -->
+  <rect width="1280" height="720" fill="url(#redBeacon)"/>
+  <rect x="606" y="246" width="68" height="16" rx="4" fill="#ff3e5e" filter="url(#glow)"/>
+  <circle cx="640" cy="254" r="5" fill="#ffd6de"/>
+
+  <!-- Drifting corridor floor mist -->
+  <ellipse cx="640" cy="600" rx="560" ry="125" fill="url(#mist)"/>
+</svg>

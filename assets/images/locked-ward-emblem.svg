@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Locked Ward Emblem">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#14293d" />
+      <stop offset="70%" stop-color="#090e18" />
+      <stop offset="100%" stop-color="#05070c" />
+    </radialGradient>
+    <linearGradient id="boltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ef2ff" />
+      <stop offset="100%" stop-color="#1588ff" />
+    </linearGradient>
+    <linearGradient id="crossGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff4961" />
+      <stop offset="100%" stop-color="#a8122b" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="22" fill="url(#bgGlow)" stroke="#244260" stroke-width="3" />
+  <circle cx="64" cy="64" r="46" fill="none" stroke="#1e3c57" stroke-width="2" stroke-dasharray="6 5" />
+  <!-- Medical Cross -->
+  <path d="M52 24 H76 V52 H104 V76 H76 V104 H52 V76 H24 V52 H52 Z" fill="url(#crossGrad)" opacity="0.88" />
+  <!-- High Voltage Lightning Overlay -->
+  <path d="M71 20 L45 66 H63 L55 108 L85 58 H66 Z" fill="url(#boltGrad)" stroke="#06101c" stroke-width="3" stroke-linejoin="round" />
+</svg>

@@ -1,0 +1,12 @@
+# Backup archives and duplicate artifacts
+*.zip
+Lock ward/
+index.html.html
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/
